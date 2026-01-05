@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TypFree - Typing Practice</title>
+<style>
+  /* ---------- Base / theme ---------- */
+  :root{
+    --bg:#0b0b0f;
+    --card:#121217cc;
+    --muted:#bdbdbd;
+    --accent1:#7c5cff; /* neon */
+    --accent2:#00f5a0;
+    --glass-border: rgba(255,255,255,0.06);
+    --glass-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  body {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    margin: 0;
+    background: radial-gradient(1200px 800px at 10% 20%, rgba(124,92,255,0.12), transparent 8%),
+                radial-gradient(1000px 700px at 90% 80%, rgba(0,245,160,0.06), transparent 6%),
+                var(--bg);
+    color: #fff;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition: background 0.4s, color 0.4s;
+  }
+  body.light {
+    --bg: #eef2ff;
+    --card:#ffffffcc;
+    --muted:#444;
+    color:#111;
+    background: linear-gradient(180deg,#f7f9ff,#ffffff);
+  }
+
+  /* ---------- landing (kept same structure) ---------- */
+  #landing {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    text-align: center;
+    padding: 24px;
+  }
+  #landing h1 { font-size: clamp(28px, 6vw, 48px); margin-bottom: 14px; letter-spacing:1px; }
+  #landing p { margin-bottom: 22px; color: var(--muted); max-width:520px; }
+
+  button {
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    font-weight: 700;
+    height: 52px;
+    border: none;
+    border-radius: 12px;
+    transition: transform .15s ease, box-shadow .15s;
+  }
+
+  /* gradient primary */
+  .primary {
+    background: linear-gradient(90deg,var(--accent1), #5cc8ff);
+    color: #0b0b0f;
+    padding: 14px 28px;
+    box-shadow: 0 6px 24px rgba(124,92,255,0.18), inset 0 -2px 12px rgba(0,0,0,0.08);
+  }
+  .primary:hover{ transform: translateY(-3px); }
+
+  /* ---------- app card (kept max-width but responsive) ---------- */
+  #app {
+    display: none;
+    max-width: 900px;
+    margin: 28px auto;
+    padding: 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius: 14px;
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(8px) saturate(120%);
+  }
+  body.light #app { box-shadow: 0 8px 30px rgba(20,20,40,0.06) }
+
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+  header h1 { margin:0; font-size:20px; letter-spacing:1px; }
+
+  /* switch */
+  .switch { position: relative; display:inline-block; width:50px; height:28px; }
+  .switch input { opacity:0; width:0; height:0; }
+  .slider { position:absolute; inset:0; background: rgba(255,255,255,0.06); border-radius:999px; transition:0.2s; border:1px solid rgba(255,255,255,0.04); }
+  .slider:before { content:""; position:absolute; left:4px; top:4px; width:20px; height:20px; background:#fff; border-radius:50%; transition:0.2s; }
+  input:checked + .slider { background: linear-gradient(90deg,var(--accent1),var(--accent2)); }
+  input:checked + .slider:before { transform: translateX(22px); background: #fff; }
+
+  .controls { display:flex; gap:8px; margin-bottom: 14px; flex-wrap:wrap; }
+  .controls button { flex:1 1 0; padding:10px; background:transparent; border:1px solid rgba(255,255,255,0.06); color:inherit; border-radius:10px; }
+  .controls button:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+
+  /* timer & top info */
+  .top-info { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:12px; width:100%; flex-wrap:wrap; }
+  #timer { font-size:18px; color: #ffd166; min-width:120px; text-align:center; }
+
+  .meta { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .meta .chip { padding:8px 12px; border-radius:999px; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.03); font-size:13px; color:var(--muted); }
+
+  /* text box */
+  .text-box {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    padding: 14px;
+    border-radius: 12px;
+    min-height: 110px;
+    font-size: 20px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-family: "Courier New", monospace;
+    white-space: pre-wrap;
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+  .text-box span.correct { color: var(--accent2); filter: drop-shadow(0 2px 6px rgba(0,245,160,0.08)); }
+  .text-box span.current { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,0.12); }
+  .text-box span.incorrect { color: #ff6b6b; text-decoration: underline; }
+
+  textarea {
+    width:100%; height:96px; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.04);
+    font-size:16px; resize:none; background: rgba(0,0,0,0.35); color: #fff;
+  }
+  body.light textarea{ background:#fff; color:#111; }
+
+  .progress-container { background: rgba(255,255,255,0.04); border-radius:10px; height:14px; margin:10px 0; overflow:hidden; }
+  .progress-bar { height:100%; width:0%; background: linear-gradient(90deg,var(--accent1),var(--accent2)); transition: width .14s ease; }
+
+  .scoreboard { margin-top:12px; text-align:left; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .scoreboard .item { background: rgba(255,255,255,0.02); padding:8px 12px; border-radius:10px; font-weight:600; min-width:80px; text-align:center; }
+  .scoreboard .muted { font-weight:500; color:var(--muted); font-size:13px; min-width:auto; padding:6px 10px; }
+
+  /* leaderboard */
+  .leaderboard { margin-top:18px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  .leaderboard .card { flex:1 1 240px; background: rgba(255,255,255,0.02); padding:12px; border-radius:12px; border:1px solid rgba(255,255,255,0.03); }
+  .leaderboard h3{ margin:0 0 8px 0; font-size:16px; }
+  .leaderboard ol { margin:0; padding-left:18px; color:var(--muted); font-size:14px; }
+
+  /* small text */
+  .small { font-size:13px; color:var(--muted); }
+
+  /* responsive */
+  @media (max-width:720px){
+    #app{ margin:10px; padding:14px; border-radius:12px; }
+    .text-box{ font-size:18px; min-height:90px; }
+    textarea{ height:84px; }
+    header h1{ font-size:16px; }
+    .controls button{ padding:8px; font-size:14px; }
+  }
+
+  /* preserve existing classes for compatibility */
+  .correct { color: #00ff66; }
+  .incorrect { color: #ff0066; }
+
+  .gradient-button { padding:12px 22px; border-radius:999px; background: linear-gradient(90deg,var(--accent1),var(--accent2)); color:#07122b; border:none; font-weight:700; }
+  .gradient-button:hover{ transform: translateY(-2px); }
+
+  /* subtle helpful hint style */
+  .hint{ font-size:13px; color:var(--muted); }
+
+</style>
+</head>
+<body>
+
+<div id="landing">
+  <h1>TypFree</h1>
+  <p>Improve your typing skills with fun challenges — now mobile friendly, with WPM, accuracy, sounds and a local leaderboard.</p>
+  <button id="getStarted" class="primary">Get Started</button>
+</div>
+
+<div id="app" role="application" aria-label="Typing app">
+  <header>
+    <h1>TypFree</h1>
+    <label class="switch" title="Toggle theme">
+      <input type="checkbox" id="themeToggle" aria-label="Toggle light theme"><span class="slider"></span>
+    </label>
+  </header>
+
+  <div class="controls" aria-hidden="false">
+    <button onclick="startGame('easy')" id="btn-easy">Easy</button>
+    <button onclick="startGame('medium')" id="btn-medium">Medium</button>
+    <button onclick="startGame('hard')" id="btn-hard">Hard</button>
+
+    <select id="modeSelect" title="Choose mode" style="min-width:160px;border-radius:10px;padding:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;">
+      <option value="word">Word Mode</option>
+      <option value="paragraph">Paragraph Mode</option>
+    </select>
+
+    <button id="resetLeaderboard" style="flex:0 0 auto;padding:8px 12px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.04);">Reset Leaderboard</button>
+  </div>
+
+  <div class="top-info">
+    <div id="timer">Time: 0s</div>
+    <div class="meta">
+      <div class="chip">WPM: <span id="wpm">0</span></div>
+      <div class="chip">Accuracy: <span id="accuracy">0%</span></div>
+      <div class="chip">Errors: <span id="errors">0</span></div>
+    </div>
+  </div>
+
+  <div class="progress-container" aria-hidden="true">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="text-box" id="textBox" aria-live="polite"></div>
+
+  <textarea id="inputText" placeholder="Start typing..." disabled aria-label="typing input"></textarea>
+
+  <div class="scoreboard">
+    <div class="item">Correct: <span id="correctChars">0</span></div>
+    <div class="item">Typed: <span id="typedChars">0</span></div>
+    <div class="muted small hint">Typing will start the timer.</div>
+    <div style="flex:1 1 auto;text-align:right;">
+      <button class="gradient-button" id="skipBtn" style="display:inline-block;">Skip</button>
+    </div>
+  </div>
+
+  <div id="result" style="margin-top:12px;font-weight:700;"></div>
+
+  <div class="leaderboard" style="margin-top:18px;">
+    <div class="card" style="flex:2 1 420px;">
+      <h3>Recent Scores</h3>
+      <ol id="recentList"></ol>
+    </div>
+    <div class="card" style="flex:1 1 240px;">
+      <h3>Top Leaderboard</h3>
+      <ol id="topList"></ol>
+    </div>
+  </div>
+</div>
+
+<script>
+/* -----------------------------------------------------------
+   Keep as much of original data and ids for compatibility
+   ----------------------------------------------------------- */
+
+/* WORD / PARAGRAPH DATA */
+const easyWords = [
+  "India is a great country.",
+  "India has a rich history.",
+  "India is known for its culture.",
+  "Indian culture teaches values.",
+  "Unity is the strength of India.",
+  "India has many brave kings.",
+  "Indian kings protected the land.",
+  "Courage is part of Indian history.",
+  "India respects its traditions.",
+  "Indian culture values honesty.",
+  "India is the land of wisdom.",
+  "Indian history inspires courage.",
+  "India teaches peace and strength.",
+  "Indian kings fought bravely.",
+  "India is proud of its heroes.",
+  "Culture gives India its identity.",
+  "Indian values are timeless.",
+  "India believes in unity.",
+  "India respects all religions.",
+  "Indian history is glorious.",
+
+  "Chhatrapati Shivaji Maharaj was brave.",
+  "Shivaji Maharaj loved his people.",
+  "Shivaji Maharaj respected women.",
+  "Shivaji Maharaj was a great leader.",
+  "Shivaji Maharaj built a strong kingdom.",
+  "Shivaji Maharaj believed in justice.",
+  "Shivaji Maharaj protected the poor.",
+  "Shivaji Maharaj valued discipline.",
+  "Shivaji Maharaj inspired courage.",
+  "Shivaji Maharaj showed true leadership.",
+
+  "Maharana Pratap was fearless.",
+  "Maharana Pratap loved freedom.",
+  "Maharana Pratap never gave up.",
+  "Maharana Pratap was very brave.",
+  "Maharana Pratap valued self respect.",
+  "Maharana Pratap fought for dignity.",
+  "Maharana Pratap lived with pride.",
+  "Maharana Pratap inspired sacrifice.",
+  "Maharana Pratap chose freedom.",
+  "Maharana Pratap is remembered forever.",
+
+  "Rani Lakshmibai was courageous.",
+  "Rani Lakshmibai fought bravely.",
+  "Rani Lakshmibai inspired women.",
+  "She showed great confidence.",
+  "She loved her motherland.",
+
+  "Indian kings protected dharma.",
+  "They respected Indian culture.",
+  "They ruled with responsibility.",
+  "They cared for their people.",
+  "They showed great bravery.",
+
+  "India values courage and truth.",
+  "Indian culture teaches discipline.",
+  "India believes in hard work.",
+  "Indian traditions are ancient.",
+  "India has strong moral values.",
+
+  "Indian kings believed in duty.",
+  "They served the nation.",
+  "They protected their people.",
+  "They stood for justice.",
+  "They inspired future generations.",
+
+  "India is the land of heroes.",
+  "India remembers its warriors.",
+  "India respects its past.",
+  "India learns from history.",
+  "India grows with values.",
+
+  "Indian culture promotes peace.",
+  "Indian culture respects elders.",
+  "Indian culture values education.",
+  "Indian culture teaches patience.",
+  "Indian culture supports unity.",
+
+  "Shivaji Maharaj built strong forts.",
+  "He was smart and brave.",
+  "He planned carefully.",
+  "He trusted his soldiers.",
+  "He led with wisdom.",
+
+  "Maharana Pratap lived simply.",
+  "He never accepted slavery.",
+  "He valued independence.",
+  "He stayed strong always.",
+  "He is a symbol of courage.",
+
+  "Indian kings showed sacrifice.",
+  "They protected Indian identity.",
+  "They defended traditions.",
+  "They respected temples.",
+  "They respected culture.",
+
+  "India’s past is inspiring.",
+  "India’s culture is deep.",
+  "India’s values are strong.",
+  "India’s history is powerful.",
+  "India’s spirit is brave.",
+
+  "Indian warriors never feared challenges.",
+  "They stood firm.",
+  "They stayed loyal.",
+  "They trusted dharma.",
+  "They believed in justice.",
+
+  "India teaches self respect.",
+  "India teaches courage.",
+  "India teaches unity.",
+  "India teaches discipline.",
+  "India teaches responsibility.",
+
+  "Indian kings ruled wisely.",
+  "They listened to people.",
+  "They followed ethics.",
+  "They respected advisors.",
+  "They led by example.",
+
+  "India remembers its kings.",
+  "India honors its heroes.",
+  "India respects bravery.",
+  "India values sacrifice.",
+  "India stands strong.",
+
+  "Indian culture is peaceful.",
+  "Indian culture is spiritual.",
+  "Indian culture is rich.",
+  "Indian culture is respected.",
+  "Indian culture is ancient.",
+
+  "Heroes inspire the nation.",
+  "Bravery builds confidence.",
+  "Sacrifice builds character.",
+  "Discipline builds strength.",
+  "Unity builds the nation.",
+
+  "India is proud of Shivaji Maharaj.",
+  "India is proud of Maharana Pratap.",
+  "India is proud of its warriors.",
+  "India is proud of its culture.",
+  "India is proud of its history.",
+
+  "Indian kings shaped the nation.",
+  "They protected the future.",
+  "They honored traditions.",
+  "They valued freedom.",
+  "They showed leadership.",
+
+  "India grows with courage.",
+  "India grows with unity.",
+  "India grows with values.",
+  "India grows with discipline.",
+  "India grows with pride."
+];
+
+const mediumWords = [
+  "Typing is fun and improves your speed.",
+  "Practice makes perfect every single day.",
+  "Stay focused and keep typing steadily.",
+  "Speed comes naturally with repetition.",
+  "Accuracy is more important than speed.",
+  "Do not rush your fingers while typing.",
+  "Consistency builds strong typing skills.",
+  "Relax your hands while using the keyboard.",
+  "Keep your eyes on the screen always.",
+  "Avoid looking at the keyboard while typing.",
+  "Small improvements daily lead to big success.",
+  "Good posture helps improve typing efficiency.",
+  "Use all your fingers to type correctly.",
+  "Correct mistakes calmly and continue typing.",
+  "Typing daily improves muscle memory.",
+  "Slow typing with accuracy beats fast mistakes.",
+  "Focus on rhythm while typing sentences.",
+  "Confidence increases with regular practice.",
+  "Take short breaks to avoid hand strain.",
+  "Clear focus helps improve typing speed.",
+  "Typing skills are useful in every career.",
+  "Patience is key when learning typing.",
+  "Avoid stress and type at a steady pace.",
+  "Typing smoothly improves overall performance.",
+  "Practice in a quiet and comfortable place.",
+  "Correct hand placement improves speed.",
+  "Regular practice sharpens your reflexes.",
+  "Typing accuracy shows true skill.",
+  "Set small goals and improve daily.",
+  "Learning typing saves valuable time.",
+  "Proper lighting helps reduce eye strain.",
+  "Good habits make typing effortless.",
+  "Speed will improve with steady practice.",
+  "Typing fluency builds confidence.",
+  "Focus on accuracy before increasing speed.",
+  "Daily typing practice gives better results.",
+  "Calm breathing helps maintain focus.",
+  "Avoid unnecessary finger movements.",
+  "Typing smoothly reduces mistakes.",
+  "Confidence grows with each practice session.",
+  "Comfortable seating improves performance.",
+  "Practice common words and sentences.",
+  "Typing regularly builds strong memory.",
+  "Stay patient during the learning process.",
+  "Controlled speed leads to fewer errors.",
+  "Typing skills improve with time.",
+  "Clear concentration boosts accuracy.",
+  "Practice typing without distractions.",
+  "Relaxed hands produce better results."
+];
+
+const hardWords = [
+  "India is a land where ancient wisdom and modern innovation grow together in harmony.",
+  "The strength of India lies in its unity, despite having countless languages and cultures.",
+  "Indian culture teaches respect, tolerance, and balance in every aspect of life.",
+  "From the Vedas to space missions, India represents a journey of timeless knowledge.",
+  "India’s diversity is not a weakness but the foundation of its national strength.",
+  "Great civilizations flourished in India long before the modern world took shape.",
+  "The spirit of India lives in its villages, traditions, and shared values.",
+  "Indian philosophy emphasizes duty, discipline, and selfless action.",
+  "Swami Vivekananda taught the world the power of confidence and self belief.",
+  "Education and character were considered sacred in ancient Indian culture.",
+  "Mahatma Gandhi proved that non violence is stronger than brute force.",
+  "True freedom begins when the mind is fearless and disciplined.",
+  "India teaches the world how spirituality and progress can coexist.",
+  "Hard work combined with values creates lasting success.",
+  "Dr. A P J Abdul Kalam inspired millions to dream beyond limitations.",
+  "Dreams transform into reality only through dedication and effort.",
+  "India’s history is filled with stories of courage, sacrifice, and resilience.",
+  "Cultural heritage shapes the moral strength of a nation.",
+  "Discipline and determination turn ordinary people into leaders.",
+  "Indian festivals celebrate unity, gratitude, and the joy of togetherness.",
+  "The future of India depends on the skills and integrity of its youth.",
+  "Self confidence is the first step toward national development.",
+  "Indian thinkers believed knowledge must serve humanity.",
+  "Success is achieved when personal growth aligns with national progress.",
+  "India’s greatness lies in its ability to adapt without losing identity.",
+  "True patriotism means contributing positively to society every day.",
+  "Leadership begins with responsibility and self control.",
+  "Indian culture encourages learning throughout one’s lifetime.",
+  "Strength of character matters more than temporary success.",
+  "A disciplined mind creates a disciplined nation.",
+  "India’s freedom was earned through unity and perseverance.",
+  "Motivation grows when purpose is larger than personal gain.",
+  "Indian values emphasize respect for parents, teachers, and elders.",
+  "Progress without ethics leads to imbalance and conflict.",
+  "Hard work turns dreams into achievements.",
+  "Indian history proves that knowledge is the greatest power.",
+  "Self improvement contributes directly to national development.",
+  "India teaches patience in struggle and dignity in success.",
+  "True greatness comes from service, not from position.",
+  "Indian leaders inspired action through simplicity and integrity.",
+  "The youth of India carry the responsibility of shaping the future.",
+  "Cultural roots give strength during modern challenges.",
+  "Confidence grows when discipline becomes a habit.",
+  "India’s legacy reminds us to think globally and act responsibly.",
+  "Determination transforms obstacles into opportunities.",
+  "Indian philosophy promotes balance between mind, body, and soul.",
+  "A strong nation is built on educated and ethical citizens.",
+  "Success demands consistency more than sudden effort.",
+  "Indian culture values inner strength over external appearance.",
+  "The power of belief can change the destiny of a nation.",
+  "National growth begins with personal discipline.",
+  "India’s past inspires responsibility toward the future.",
+  "True success is measured by positive impact on others.",
+  "Indian thinkers emphasized action guided by wisdom.",
+  "Great nations rise when citizens act with purpose.",
+  "Motivation grows stronger when goals serve society.",
+  "India’s greatness shines through resilience and unity.",
+  "Discipline, dedication, and duty define the Indian spirit."
+];
+
+
+/* PARAGRAPHS (for paragraph mode) */
+const paragraphBank = [
+  "Typing is a fundamental skill for modern life. Practice regularly to see improvements in speed and accuracy.",
+  "Consistent short daily practice sessions are better than long sporadic marathons. Aim for correct form and posture.",
+  "Focus on accuracy first; speed will follow naturally as accuracy improves. Small wins compound into large gains.",
+  "Use all fingers, keep wrists relaxed, and glance less at the keyboard. This reduces mistakes and increases speed."
+];
+
+ 
+/* times by difficulty (seconds) */
+const times = { easy: 20, medium: 40, hard: 50 };
+
+let timer = null;
+let timeLeft = 0;
+let currentText = "";
+let currentLevel = "easy";
+let currentMode = "word";
+let startTimestamp = null;
+let typedChars = 0;
+let correctChars = 0;
+let errors = 0;
+let roundCompleted = false;
+
+const textBox = document.getElementById("textBox");
+const inputText = document.getElementById("inputText");
+const progressBar = document.getElementById("progressBar");
+const result = document.getElementById("result");
+const timerDisplay = document.getElementById("timer");
+const wpmEl = document.getElementById("wpm");
+const accEl = document.getElementById("accuracy");
+const errorsEl = document.getElementById("errors");
+const correctCharsEl = document.getElementById("correctChars");
+const typedCharsEl = document.getElementById("typedChars");
+const recentList = document.getElementById("recentList");
+const topList = document.getElementById("topList");
+const modeSelect = document.getElementById("modeSelect");
+const skipBtn = document.getElementById("skipBtn");
+const resetLb = document.getElementById("resetLeaderboard");
+
+/* Theme toggle */
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.addEventListener('change', () => document.body.classList.toggle('light', themeToggle.checked));
+
+/* Landing to app */
+document.getElementById('getStarted').onclick = () => {
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  // load leaderboard
+  renderLeaderboard();
+};
+
+/* Mode select */
+modeSelect.addEventListener('change', () => currentMode = modeSelect.value);
+
+/* Skip button */
+skipBtn.addEventListener('click', () => {
+  clearInterval(timer);
+  saveScore(false); // record as unfinished / zero?
+  nextRoundImmediate();
+});
+
+/* Reset leaderboard */
+resetLb.addEventListener('click', () => {
+  if(confirm("Clear all saved leaderboard scores?")) {
+    localStorage.removeItem('typfree_scores_v1');
+    renderLeaderboard();
+  }
+});
+
+/* ---------- Sound via WebAudio (no external files) ---------- */
+const AudioCtx = (window.AudioContext || window.webkitAudioContext);
+let audioCtx = null;
+function ensureAudio() {
+  if(!audioCtx) audioCtx = new AudioCtx();
+}
+function playSound(type='correct') {
+  // short oscillator beep, different frequency/pattern for correct/wrong
+  try {
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if(type==='correct'){
+      osc.type = 'sine'; osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+      osc.start();
+      osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.28);
+      osc.stop(audioCtx.currentTime + 0.3);
+    } else {
+      osc.type = 'square'; osc.frequency.value = 220;
+      gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.01);
+      osc.start();
+      osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.22);
+      osc.stop(audioCtx.currentTime + 0.24);
+    }
+  } catch(e) {
+    // ignore if audio blocked
+    console.warn("Audio play failed", e);
+  }
+}
+
+/* ---------- Game flow ---------- */
+
+function getRandomWord(level){
+  if(level==="easy") return easyWords[Math.floor(Math.random()*easyWords.length)];
+  if(level==="medium") return mediumWords[Math.floor(Math.random()*mediumWords.length)];
+  if(level==="hard") return hardWords[Math.floor(Math.random()*hardWords.length)];
+}
+
+function getRandomParagraph() {
+  // combine multiple sentences to match difficulty roughly
+  const p = paragraphBank[Math.floor(Math.random()*paragraphBank.length)];
+  // maybe append extra sentence for higher difficulties
+  return p + " " + paragraphBank[(Math.floor(Math.random()*paragraphBank.length))];
+}
+
+function startGame(level) {
+  currentLevel = level;
+  nextRound();
+}
+
+function setTimerDisplay() {
+  timerDisplay.textContent = `Time: ${timeLeft}s`;
+}
+
+/* Prepare next round, used internally */
+function nextRound() {
+  roundCompleted = false;
+  result.textContent = "";
+  inputText.value = "";
+  inputText.disabled = false;
+  progressBar.style.width = "0%";
+  typedChars = 0; correctChars = 0; errors = 0;
+  updateStatsUI();
+
+  currentMode = modeSelect.value || 'word';
+
+  if(currentMode === 'paragraph'){
+    currentText = getRandomParagraph();
+  } else {
+    // word mode: pick single token; if medium/hard lists contain sentences, they're fine.
+    currentText = getRandomWord(currentLevel);
+  }
+
+  renderTextBox();
+  timeLeft = times[currentLevel] || 30;
+  setTimerDisplay();
+  inputText.focus();
+
+  // set start time upon first key press (to calculate live WPM)
+  startTimestamp = null;
+
+  clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft--;
+    setTimerDisplay();
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      inputText.disabled = true;
+      roundCompleted = true;
+      showResult(false);
+      playSound('wrong');
+      saveScore(false);
+      setTimeout(nextRound, 1000);
+    }
+  }, 1000);
+}
+
+/* Immediate next round used for skip */
+function nextRoundImmediate() {
+  clearInterval(timer);
+  inputText.disabled = true;
+  setTimeout(() => {
+    nextRound();
+  }, 250);
+}
+
+function renderTextBox() {
+  textBox.innerHTML = "";
+  currentText.split("").forEach(char => {
+    const span = document.createElement("span");
+    span.textContent = char;
+    textBox.appendChild(span);
+  });
+}
+
+/* Input handling */
+inputText.addEventListener("input", (e) => {
+  const typed = inputText.value;
+  if(!startTimestamp) startTimestamp = Date.now(); // start timing on first input
+  typedChars = typed.length;
+
+  let correctCount = 0;
+  errors = 0;
+  const spans = textBox.querySelectorAll("span");
+  spans.forEach((span, i) => {
+    const typedChar = typed[i];
+    if(typedChar == null){
+      span.className = "";
+    } else if(typedChar === span.textContent){
+      span.className = "correct";
+      correctCount++;
+    } else {
+      span.className = "incorrect";
+      errors++;
+    }
+  });
+
+  correctChars = correctCount;
+  updateStatsUI();
+
+  const progress = Math.min((correctCount / currentText.length) * 100, 100);
+  progressBar.style.width = progress + "%";
+
+  // Play per-character sound: only when new char typed and that char is correct or incorrect
+  // To avoid too many audio nodes, play only for last typed char
+  if(typed.length > 0) {
+    const lastIndex = typed.length - 1;
+    if(lastIndex < currentText.length){
+      if(typed[lastIndex] === currentText[lastIndex]) playSound('correct');
+      else playSound('wrong');
+    } else {
+      // typed beyond target - mark as wrong
+      playSound('wrong');
+    }
+  }
+
+  // check exact match => success
+  if(typed === currentText){
+    clearInterval(timer);
+    inputText.disabled = true;
+    roundCompleted = true;
+    showResult(true);
+    playSound('correct');
+    saveScore(true);
+    setTimeout(nextRound, 700);
+  }
+});
+
+/* Update WPM, Accuracy UI */
+function updateStatsUI() {
+  correctCharsEl.textContent = correctChars;
+  typedCharsEl.textContent = typedChars;
+  errorsEl.textContent = errors;
+
+  // accuracy
+  const accuracy = typedChars === 0 ? 100 : Math.max(0, Math.round((correctChars / typedChars) * 100));
+  accEl.textContent = accuracy + "%";
+
+  // elapsed minutes
+  const elapsedMs = startTimestamp ? (Date.now() - startTimestamp) : 0;
+  const elapsedMin = Math.max(1/60, elapsedMs / 60000);
+  const wpm = Math.round((correctChars / 5) / elapsedMin);
+  wpmEl.textContent = isFinite(wpm) ? wpm : 0;
+}
+
+/* Show result text */
+function showResult(success=false) {
+  result.textContent = success ? "✅ Correct!" : "❌ Time’s up!";
+}
+
+/* ---------- Leaderboard (localStorage) ---------- */
+const STORAGE_KEY = 'typfree_scores_v1';
+
+function loadScores(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e){
+    console.warn('loadScores error', e);
+    return [];
+  }
+}
+function saveScores(arr){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+/* Save current round's score. If success==true, better stats. */
+function saveScore(success=true){
+  // compute final stats snapshot
+  const elapsedMs = startTimestamp ? (Date.now() - startTimestamp) : (times[currentLevel] * 1000 - timeLeft*1000);
+  const elapsedMin = Math.max(1/60, elapsedMs / 60000);
+  const finalWpm = Math.round((correctChars / 5) / elapsedMin);
+  const finalAccuracy = typedChars === 0 ? 0 : Math.round((correctChars / typedChars) * 100);
+
+  const record = {
+    date: new Date().toISOString(),
+    level: currentLevel,
+    mode: currentMode,
+    wpm: finalWpm,
+    accuracy: finalAccuracy,
+    typed: typedChars,
+    correct: correctChars,
+    errors: errors,
+    success: !!success
+  };
+
+  // store recent first
+  const arr = loadScores();
+  arr.unshift(record);
+  // keep last 50
+  if(arr.length > 200) arr.splice(200);
+
+  saveScores(arr);
+  renderLeaderboard();
+}
+
+/* Render leaderboard UI */
+function renderLeaderboard(){
+  const arr = loadScores();
+  // recent list (most recent 10)
+  recentList.innerHTML = "";
+  arr.slice(0,10).forEach((r, i) => {
+    const li = document.createElement('li');
+    const d = new Date(r.date);
+    li.textContent = `${r.wpm} WPM • ${r.accuracy}% • ${r.level} • ${r.mode} • ${d.toLocaleString()}`;
+    recentList.appendChild(li);
+  });
+  if(arr.length === 0){
+    recentList.innerHTML = '<li class="small" style="color:var(--muted)">No scores yet — start typing to save scores.</li>';
+  }
+
+  // top leaderboard: top by WPM (tie-breaker accuracy)
+  const top = arr.slice().sort((a,b) => {
+    if(b.wpm !== a.wpm) return b.wpm - a.wpm;
+    return b.accuracy - a.accuracy;
+  }).slice(0,10);
+
+  topList.innerHTML = "";
+  top.forEach((r, i) => {
+    const li = document.createElement('li');
+    li.textContent = `${r.wpm} WPM • ${r.accuracy}% • ${r.level}`;
+    topList.appendChild(li);
+  });
+  if(top.length === 0){
+    topList.innerHTML = '<li class="small" style="color:var(--muted)">No leaderboard yet.</li>';
+  }
+}
+
+/* initialize UI state */
+renderLeaderboard();
+setTimerDisplay();
+
+/* Keep Enter key from submitting anything accidentally and ensure mobile keyboard works */
+inputText.addEventListener('keydown', (e) => {
+  // on Enter in paragraph mode, allow newline if included in target; else prevent
+  if(e.key === 'Enter' && currentMode !== 'paragraph') {
+    e.preventDefault();
+  }
+});
+
+/* Start a first demo round when user opens app (so buttons still behave as before) */
+document.getElementById('btn-easy').addEventListener('click', ()=> startGame('easy'));
+
+/* auto-focus mobile keyboard when app shows */
+document.getElementById('getStarted').addEventListener('click', ()=> {
+  setTimeout(()=> {
+    // try to focus input to show keyboard on mobile; only works with user gesture
+    if(!inputText.disabled) inputText.focus();
+  }, 150);
+});
+
+let soundEnabled = false;
+
+document.getElementById("soundToggle").addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+
+  document.querySelectorAll("audio").forEach(sound => {
+    sound.muted = !soundEnabled;
+    sound.volume = soundEnabled ? 1 : 0;
+  });
+
+  document.getElementById("soundToggle").innerText =
+    soundEnabled ? "Sound: ON" : "Sound: OFF";
+});
+
+/* === FORCE DISABLE ALL TYPING SOUNDS (ADD ONLY) === */
+(function () {
+  const OriginalAudio = window.Audio;
+  window.Audio = function (...args) {
+    const audio = new OriginalAudio(...args);
+    audio.muted = true;
+    audio.volume = 0;
+    return audio;
+  };
+})();
+
+</script>
+</body>
+</html>
+
